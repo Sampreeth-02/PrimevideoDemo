@@ -1,15 +1,12 @@
-import { Navigate, type ReactNode } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-
-interface ProtectedRouteProps {
-    children: ReactNode;
-}
+import type { ReactNode } from 'react';
 
 /**
- * Wraps a page so only authenticated users can access it.
- * Redirects unauthenticated users to /login.
+ * Higher-order component to protect routes.
+ * If the user is not authenticated, redirects to /login.
  */
-export function ProtectedRoute({ children }: ProtectedRouteProps) {
+export function ProtectedRoute({ children }: { children: ReactNode }) {
     const { isAuthenticated } = useAuth();
 
     if (!isAuthenticated) {

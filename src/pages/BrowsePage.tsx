@@ -6,6 +6,7 @@ import { MovieModal } from '../components/MovieModal';
 import { SkeletonGrid } from '../components/SkeletonGrid';
 import { useDebounce } from '../hooks/useDebounce';
 import { useMovies } from '../hooks/useMovies';
+import { useAuth } from '../context/AuthContext';
 import type { MovieSummary } from '../services/api';
 
 const DEFAULT_QUERY = 'Avengers';
@@ -25,6 +26,7 @@ const CATEGORIES = [
  * - Movie detail modal on card click
  */
 export function BrowsePage() {
+    const { watchlist } = useAuth();
     const [searchInput, setSearchInput] = useState('');
     const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -129,6 +131,18 @@ export function BrowsePage() {
                     {/* ── Default Browse (no search) ── */}
                     {!isSearching && (
                         <>
+                            {/* Watchlist */}
+                            {watchlist.length > 0 && (
+                                <section style={{ marginBottom: 40 }}>
+                                    <h2 className="section-title">My List</h2>
+                                    <div className="movies-grid">
+                                        {watchlist.map((m: MovieSummary) => (
+                                            <MovieCard key={m.imdbID} movie={m} onClick={handleCardClick} />
+                                        ))}
+                                    </div>
+                                </section>
+                            )}
+
                             {/* Featured / Trending */}
                             <section style={{ marginBottom: 40 }}>
                                 <h2 className="section-title">Trending Now</h2>

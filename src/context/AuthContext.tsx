@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useCallback, type ReactNode } from 'react';
+import type { MovieSummary } from '../services/api';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface User {
@@ -12,6 +13,10 @@ interface AuthContextValue {
     signup: (name: string, email: string, password: string) => string | null;
     logout: () => void;
     isAuthenticated: boolean;
+    watchlist: MovieSummary[];
+    addToWatchlist: (movie: MovieSummary) => void;
+    removeFromWatchlist: (imdbID: string) => void;
+    isInWatchlist: (imdbID: string) => boolean;
 }
 
 // ─── Context ──────────────────────────────────────────────────────────────────
@@ -20,6 +25,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 // ─── Storage helpers ──────────────────────────────────────────────────────────
 const USERS_KEY = 'nfx_users';
 const SESSION_KEY = 'nfx_session';
+const WATCHLIST_KEY_PREFIX = 'nfx_watchlist_';
 
 interface StoredUser {
     name: string;
@@ -50,9 +56,25 @@ function getSession(): User | null {
     }
 }
 
+function getWatchlist(email: string): MovieSummary[] {
+    try {
+        return JSON.parse(localStorage.getItem(WATCHLIST_KEY_PREFIX + email) ?? '[]');
+    } catch {
+        return [];
+    }
+}
+
+function saveWatchlist(email: string, watchlist: MovieSummary[]): void {
+    localStorage.setItem(WATCHLIST_KEY_PREFIX + email, JSON.stringify(watchlist));
+}
+
 // ─── Provider ─────────────────────────────────────────────────────────────────
 export function AuthProvider({ children }: { children: ReactNode }) {
     const [user, setUser] = useState<User | null>(getSession);
+    const [watchlist, setWatchlist] = useState<MovieSummary[]>(() => {
+        const session = getSession();
+        return session ? getWatchlist(session.email) : [];
+    });
 
     /** Returns an error string or null on success */
     const signup = useCallback(
@@ -68,6 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const sessionUser: User = { name, email };
             localStorage.setItem(SESSION_KEY, JSON.stringify(sessionUser));
             setUser(sessionUser);
+            setWatchlist([]);
             return null;
         },
         []
@@ -87,6 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const sessionUser: User = { name: found.name, email: found.email };
             localStorage.setItem(SESSION_KEY, JSON.stringify(sessionUser));
             setUser(sessionUser);
+            setWatchlist(getWatchlist(found.email));
             return null;
         },
         []
@@ -95,11 +119,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const logout = useCallback(() => {
         localStorage.removeItem(SESSION_KEY);
         setUser(null);
+        setWatchlist([]);
     }, []);
+
+    const addToWatchlist = useCallback((movie: MovieSummary) => {
+        if (!user) return;
+        setWatchlist((prev) => {
+            if (prev.find((m) => m.imdbID === movie.imdbID)) return prev;
+            const next = [...prev, movie];
+            saveWatchlist(user.email, next);
+            return next;
+        });
+    }, [user]);
+
+    const removeFromWatchlist = useCallback((imdbID: string) => {
+        if (!user) return;
+        setWatchlist((prev) => {
+            const next = prev.filter((m) => m.imdbID !== imdbID);
+            saveWatchlist(user.email, next);
+            return next;
+        });
+    }, [user]);
+
+    const isInWatchlist = useCallback((imdbID: string) => {
+        return !!watchlist.find((m) => m.imdbID === imdbID);
+    }, [watchlist]);
 
     return (
         <AuthContext.Provider
-            value={{ user, login, signup, logout, isAuthenticated: user !== null }}
+            value={{
+                user,
+                login,
+                signup,
+                logout,
+                isAuthenticated: user !== null,
+                watchlist,
+                addToWatchlist,
+                removeFromWatchlist,
+                isInWatchlist
+            }}
         >
             {children}
         </AuthContext.Provider>

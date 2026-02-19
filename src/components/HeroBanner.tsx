@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getMovieById } from '../services/api';
-import type { MovieDetail } from '../services/api';
+import type { MovieDetail, MovieSummary } from '../services/api';
+import { useAuth } from '../context/AuthContext';
 
 const HERO_IDS = [
     'tt4154796', // Avengers: Endgame
@@ -19,10 +20,29 @@ interface HeroBannerProps {
  * Shows a backdrop image, title, and plot snippet.
  */
 export function HeroBanner({ onMoreInfo }: HeroBannerProps) {
+    const { addToWatchlist, removeFromWatchlist, isInWatchlist } = useAuth();
     const [movie, setMovie] = useState<MovieDetail | null>(null);
     const [currentIndex, setCurrentIndex] = useState(
         () => Math.floor(Math.random() * HERO_IDS.length)
     );
+
+    const isAdded = movie ? isInWatchlist(movie.imdbID) : false;
+
+    const toggleWatchlist = () => {
+        if (!movie) return;
+        if (isAdded) {
+            removeFromWatchlist(movie.imdbID);
+        } else {
+            const summary: MovieSummary = {
+                imdbID: movie.imdbID,
+                Title: movie.Title,
+                Year: movie.Year,
+                Poster: movie.Poster,
+                Type: movie.Type,
+            };
+            addToWatchlist(summary);
+        }
+    };
 
     useEffect(() => {
         let cancelled = false;
@@ -86,6 +106,22 @@ export function HeroBanner({ onMoreInfo }: HeroBannerProps) {
                             <line x1="12" y1="16" x2="12.01" y2="16" />
                         </svg>
                         More Info
+                    </button>
+                    <button
+                        className="hero-btn hero-btn-secondary"
+                        onClick={toggleWatchlist}
+                    >
+                        {isAdded ? (
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                                <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                        ) : (
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                                <line x1="12" y1="5" x2="12" y2="19" />
+                                <line x1="5" y1="12" x2="19" y2="12" />
+                            </svg>
+                        )}
+                        {isAdded ? 'In My List' : 'My List'}
                     </button>
                 </div>
 
